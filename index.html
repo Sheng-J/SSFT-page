@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="SSFT treats parallel reasoning as a set-of-next-token-prediction problem, using self-supervised bipartite matching to learn emergent global forking tokens that preserve diverse reasoning modes.">
+  <meta property="og:title" content="Training Large Language Models To Reason In Parallel With Global Forking Tokens"/>
+  <meta property="og:description" content="SSFT treats parallel reasoning as a set-of-next-token-prediction problem, using self-supervised bipartite matching to learn emergent global forking tokens."/>
+  <meta property="og:url" content="https://sheng-j.github.io/SSFT"/>
+
+  <meta name="twitter:title" content="Training Large Language Models To Reason In Parallel With Global Forking Tokens">
+  <meta name="twitter:description" content="SSFT treats parallel reasoning as a set-of-next-token-prediction problem, using self-supervised bipartite matching to learn emergent global forking tokens.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="keywords" content="SSFT, set supervised fine-tuning, global forking tokens, parallel reasoning, LLM, test-time compute, bipartite matching, ICLR 2026">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>SSFT: Training LLMs To Reason In Parallel With Global Forking Tokens</title>
+  <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+  rel="stylesheet">
+
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script src="static/js/bulma-carousel.min.js"></script>
+  <script src="static/js/bulma-slider.min.js"></script>
+  <script src="static/js/index.js"></script>
+
+  <style>
+    .side-by-side {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .side-by-side > .fig-half {
+      flex: 1;
+      min-width: 280px;
+      text-align: center;
+    }
+    .fig-half img {
+      max-width: 100%;
+      height: auto;
+    }
+    .fig-half .caption {
+      font-size: 0.9rem;
+      color: #555;
+      margin-top: 0.5rem;
+    }
+    .highlight-box {
+      background: #f0f4ff;
+      border-left: 4px solid #3273dc;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      border-radius: 0 6px 6px 0;
+    }
+    .highlight-box.orange {
+      background: #fff8f0;
+      border-left-color: #ff9500;
+    }
+    .highlight-box.green {
+      background: #f0fff4;
+      border-left-color: #00b894;
+    }
+    /* White background for sections containing figures */
+    .fig-section-white {
+      background: #fff !important;
+    }
+    .contribution-list {
+      list-style: none;
+      padding: 0;
+    }
+    .contribution-list li {
+      padding: 0.5rem 0;
+      padding-left: 1.5rem;
+      position: relative;
+    }
+    .contribution-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: #3273dc;
+      font-weight: bold;
+    }
+    table.results-table th {
+      background: #f5f5f5;
+      font-weight: 600;
+    }
+    table.results-table td.best {
+      font-weight: 700;
+      color: #00695c;
+    }
+    .section-divider {
+      border: none;
+      border-top: 1px solid #e0e0e0;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <h1 class="title is-1 publication-title">Training Large Language Models To Reason In Parallel With Global Forking Tokens</h1>
+            <div class="is-size-5 publication-authors">
+              <span class="author-block">
+                <a href="https://www.linkedin.com/in/sheng-jia-990b9a65/" target="_blank">Sheng Jia</a><sup>1,2,3</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://www.linkedin.com/in/xiao-wang-766162103/" target="_blank">Xiao Wang</a><sup>2</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://www.shivakasiviswanathan.com/" target="_blank">Shiva Prasad Kasiviswanathan</a><sup>2</sup>
+              </span>
+            </div>
+
+            <div class="is-size-5 publication-authors">
+              <span class="author-block"><sup>1</sup>University of Toronto,</span>
+              <span class="author-block"><sup>2</sup>Amazon,</span>
+              <span class="author-block"><sup>3</sup>Vector Institute</span>
+              <span class="eql-cntrb"><small><br>ICLR 2026</small></span>
+            </div>
+
+            <div class="column has-text-centered">
+              <div class="publication-links">
+                <span class="link-block">
+                  <a href="https://arxiv.org/pdf/2510.05132.pdf" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                    <span>Paper</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="https://arxiv.org/abs/2510.05132" target="_blank"
+                    class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="ai ai-arxiv"></i></span>
+                    <span>arXiv</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="https://github.com/Sheng-J/SSFT" target="_blank"
+                    class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fab fa-github"></i></span>
+                    <span>Code</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="https://huggingface.co/collections/shengjia-toronto/ssft" target="_blank"
+                    class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon">&#129303;</span>
+                    <span>Models</span>
+                  </a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+<!-- Main Figure: SSFT + GFPO side by side -->
+<section class="hero teaser">
+  <div class="hero-body" style="padding-top: 1rem; padding-bottom: 1.5rem;">
+    <div class="container" style="max-width: 1100px;">
+      <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;">
+        <!-- SSFT side -->
+        <div style="flex: 3; min-width: 350px; text-align: center;">
+          <img src="static/images/ssft.png" alt="SSFT: Set Supervised Fine Tuning with bipartite matching" style="width: 100%; border-radius: 6px;"/>
+          <div style="margin-top: 0.75rem;">
+            <span style="font-size: 1.1rem; font-weight: 700; color: #e67700;">1. Set Supervised Fine Tuning (SSFT)</span><br>
+            <span style="font-size: 0.95rem; color: #555;">Distill diverse reasoning &amp; learn <b>Global Forking Tokens</b> simultaneously</span>
+          </div>
+        </div>
+        <!-- Arrow -->
+        <div style="flex: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #333; min-width: 50px;">
+          &#10132;
+        </div>
+        <!-- GFPO side -->
+        <div style="flex: 2; min-width: 280px; text-align: center;">
+          <img src="static/images/GFPO.png" alt="GFPO: Global Forking Policy Optimization" style="width: 100%; border-radius: 6px;"/>
+          <div style="margin-top: 0.75rem;">
+            <span style="font-size: 1.1rem; font-weight: 700; color: #3273dc;">2. Global Forking Policy Optimization (GFPO)</span><br>
+            <span style="font-size: 0.95rem; color: #555;">RL on only <b>Global Forking Tokens</b> to optimize reasoning mode selection</span>
+          </div>
+        </div>
+      </div>
+      <h2 class="subtitle has-text-centered" style="margin-top: 1.25rem;">
+        <b>SSFT</b> learns emergent global forking tokens (&lt;think1&gt; ... &lt;think6&gt;) that trigger distinct reasoning modes.
+        <b>GFPO</b> leverages these steerable tokens to incentivize complex reasoning, outperforming SFT+GRPO on math and code benchmarks.
+      </h2>
+      <div style="margin-top: 1.5rem; max-width: 850px; margin-left: auto; margin-right: auto;">
+        <img src="gif_matching.gif" alt="SSFT computes set NTP loss via bipartite matching" style="width: 100%; border-radius: 6px;"/>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- Abstract -->
+<section class="section hero is-light">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Although LLMs have demonstrated improved performance by scaling parallel test-time compute, doing so relies on generating reasoning paths that are both diverse and accurate. For challenging problems, the forking tokens that trigger diverse yet correct reasoning modes are typically deep in the sampling tree. Consequently, common strategies to encourage diversity, such as temperature scaling, encounter a worsened trade-off between diversity and accuracy. Motivated by this challenge, we treat parallel reasoning as a <b>set-of-next-token-prediction</b> problem and incorporate a set-based global loss into Supervised Fine-Tuning (SFT) using bipartite matching between global forking tokens and unique reasoning traces. We observe that whereas naive fine-tuning with multiple reasoning traces collapses these unique reasoning modes, our proposed method, <b>Set Supervised Fine-Tuning (SSFT)</b>, preserves these modes and produces emergent global forking tokens. <b>Global Forking Policy Optimization (GFPO)</b> leverages these maximally steerable tokens to incentivize complex reasoning, and the resulting models consistently outperform their SFT counterparts with GRPO on both math reasoning and execution-based code generation benchmarks.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 1: Limitations of SFT — Motivation -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Motivation for Principled SFT for Parallel Reasoning</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              <b>Why care about parallel reasoning?</b>
+            </p>
+            <ol style="margin-top:-0.5rem; margin-bottom:0.75rem;">
+              <li>It reveals <b>reasoning capability boundaries</b>, via metrics such as pass@k.</li>
+              <li>Test-time compute such as self-consistency relies on it.</li>
+            </ol>
+            <p>
+              <b>Goal.</b> Since reasoning capacity of RLVR models is shown to be bounded by the base model (Yue et al., 2025), we aim to expand it through SFT. SFT with diverse traces aligns with how reasoning capacity is measured via parallel generations at inference.
+            </p>
+          </div>
+
+          <center>
+            <img src="static/images/questions.png" alt="Multi-teacher distillation setup" style="width:100%; max-width:750px; margin: 1rem 0;"/>
+          </center>
+
+          <p style="margin-top:1.5rem;">
+            <b>Limitations of SFT models naively trained with diverse traces.</b><br>
+            <b>Mode collapse</b> &mdash; Parallel generations do not genuinely elicit distinct reasoning.
+          </p>
+
+          <div class="side-by-side" style="margin-top:1rem;">
+            <div class="fig-half">
+              <img src="static/images/temp_6bars.png" alt="Mode collapse"/>
+              <div class="caption">(a) Mode collapse of parallel generations under metrics such as reasoning effort and accuracy.</div>
+            </div>
+            <div class="fig-half">
+              <img src="static/images/passk_temp.png" alt="Diversity-accuracy trade-off"/>
+              <div class="caption">(b) Recurring diversity (pass@k) vs accuracy (pass@1) trade-off under temperature scaling for steerability during inference (AIME25).</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 2: Main Contributions -->
+<!-- ============================================================ -->
+<section class="section hero is-small is-light">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Main Contributions</h2>
+
+          <ul class="contribution-list">
+            <li>
+              <b>Novel "Global Forking Tokens"</b> steer model behavior with only one special token. Our Set-Supervised Fine-Tuning + Global Forking Policy Optimization <b>(SSFT+GFPO)</b> replaces SFT+RLVR when diverse traces are available.
+            </li>
+            <li>
+              <b>Improved benchmarks on math &amp; coding</b> (SFT+GRPO &rarr; SSFT+GFPO). AIME25 pass@1 54.06% &rarr; 58.80%. AIME24 pass@1 59.80% &rarr; 64.22%. LiveCodeBench-v5 pass@1 47.13% &rarr; 52.07%.
+            </li>
+            <li>
+              <b>Prevent reasoning diversity collapse.</b> Improvements on pass@k, diversity in reasoning effort and accuracy, qualitative reasoning strategies, and matching convergence.
+            </li>
+          </ul>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 3: Set Loss with Set-of-Next-Token-Prediction -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Set Loss with Set-of-Next-Token-Prediction</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              We introduce <em>global forking tokens</em> <b>g</b> := {g<sup>(1)</sup>, ..., g<sup>(N)</sup>} instantiated as &lt;think1&gt; ... &lt;think6&gt; tags. For a prompt <b>x</b>, reasoning traces <b>R</b> := {r<sup>(1)</sup>, ..., r<sup>(M)</sup>} are matched to forking tokens via a bipartite matching map &sigma;:{1,...,M} &rarr; {1,...,N}, where &sigma;(j)=i means trace r<sup>(j)</sup> is paired with token g<sup>(i)</sup>.
+            </p>
+            <p>
+              <b>Loss:</b> sum of NTP losses where each NTP loss is that of a trace r<sup>(j)</sup> conditioned on its matched g<sup>(i)</sup>.
+            </p>
+          </div>
+
+          <center>
+            <img src="static/images/setpredictfinal.png" alt="Set prediction: SFT vs SSFT comparison" style="width:100%; max-width:800px; margin: 1rem 0;"/>
+          </center>
+
+          <div class="highlight-box">
+            <p style="margin:0;">
+              <b>Key insight:</b> Standard SFT uses random or fixed matching, leading to order-dependent loss. SSFT uses <em>min-cost bipartite matching</em> to optimally assign traces to think tags, producing an order-invariant set loss that naturally preserves reasoning diversity.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 4: Set-Supervised Fine Tuning (SSFT) -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Set-Supervised Fine Tuning (SSFT)</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              <b>Step 1:</b> Before every optimization step, find the linear assignment that minimizes the sum of NTP losses, which is a bipartite matching loss, where each term is the NTP loss of a trace conditioned on its matched forking token.
+            </p>
+            <p>
+              <b>Step 2:</b> Optimize sum of NTP losses under optimal matching w.r.t. parameters.
+            </p>
+          </div>
+
+          <center>
+            <img src="static/images/ssft.png" alt="SSFT algorithm: bipartite matching and parameter update" style="width:100%; max-width:850px; margin: 1rem 0;"/>
+          </center>
+
+          <div class="highlight-box orange">
+            <p style="margin:0;">
+              The matching step (Step 1) finds which &lt;think&gt; tag best fits each reasoning trace. The parameter update step (Step 2) trains the model so each tag produces its matched reasoning mode. Over training, think tags converge to <em>emergent</em> specializations.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 5: Global Forking Policy Optimization (GFPO) -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Global Forking Policy Optimization (GFPO)</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              Apply policy gradients only at the global forking token to optimize reasoning mode selection per question. Since &lt;think i&gt; tags globally steer model behavior, optimizing mid-generation tokens is unnecessary.
+            </p>
+          </div>
+
+          <center>
+            <img src="static/images/GFPO.png" alt="GFPO: Global Forking Policy Optimization pipeline" style="width:100%; max-width:550px; margin: 1rem 0;"/>
+          </center>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 6: Experiment Setup -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Experiment Setup</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              Teacher models: GPT-OSS-high/medium, DeepSeek-R1, Gemini-Flash, Opus 4.1. Base model: Qwen2.5-32B-Instruct. N = 6 global forking tokens, M = 4 traces, T<sub>r</sub> = 1000 tokens for matching.
+            </p>
+          </div>
+
+          <table class="table is-bordered is-hoverable" style="margin: 1rem auto; font-size: 0.95rem;">
+            <thead>
+              <tr>
+                <th>Finetuning</th>
+                <th>SSFT data</th>
+                <th>RLVR data</th>
+                <th>Evaluation data</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Math model</td>
+                <td>s1k</td>
+                <td>(1k) DAPO-Math-17k</td>
+                <td>AIME24/25, MATH500</td>
+              </tr>
+              <tr>
+                <td>Coding model</td>
+                <td>(1k) Open-Thoughts</td>
+                <td>(1k) Intellect-2-RL</td>
+                <td>LiveCodeBench-v5</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p><b>Key baselines (no set loss):</b> SFT-mixed-distill-...B, SSFT-...B (random &sigma;)</p>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 7: Benchmarks on Math Reasoning & Code Generation -->
+<!-- ============================================================ -->
+<section class="section hero is-small is-light">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Benchmarks on Math Reasoning &amp; Code Generation</h2>
+
+          <!-- Math results table -->
+          <p style="margin-bottom:0.5rem;"><b>Math fine-tuned models.</b> "-GRPO" and "-GFPO" denote RLVR-ed models.</p>
+
+          <div style="overflow-x:auto;">
+          <table class="table is-bordered is-striped is-hoverable results-table" style="margin: 0.5rem auto; font-size: 0.9rem;">
+            <thead>
+              <tr>
+                <th></th>
+                <th>AIME 2024</th>
+                <th>AIME 2025</th>
+                <th>MATH-500</th>
+                <th>GPQA-D</th>
+                <th>LCB(v5)*</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="6" style="background:#f9f9f9; font-style:italic; font-size:0.85rem;">Pass@1: Average performance of individual generations (* = out-of-distribution)</td></tr>
+              <tr>
+                <td>Qwen2.5-32B-Instruct</td>
+                <td>15.80</td><td>10.40</td><td>80.40</td><td>47.00</td><td>23.35</td>
+              </tr>
+              <tr>
+                <td>SFT-mixed-distill-32B-tags</td>
+                <td>58.23</td><td>51.96</td><td>88.49</td><td>59.96</td><td>32.34</td>
+              </tr>
+              <tr>
+                <td>SFT-mixed-distill-32B-tags-GRPO</td>
+                <td>58.85</td><td>52.40</td><td>88.85</td><td>-</td><td>37.13</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B (random &sigma;)</b></td>
+                <td>61.77</td><td>55.10</td><td>89.95</td><td class="best">62.28</td><td>35.33</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B</b></td>
+                <td class="best">64.06</td><td class="best">58.13</td><td>90.02</td><td>60.39</td><td>38.92</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B-GFPO</b></td>
+                <td class="best">64.22</td><td class="best">58.80</td><td>89.90</td><td>62.48</td><td class="best">42.10</td>
+              </tr>
+
+              <tr><td colspan="6" style="background:#f9f9f9; font-style:italic; font-size:0.85rem;">Pass@1 of Native Cons@6: Majority voting with 6 parallel generations</td></tr>
+              <tr>
+                <td>SFT-mixed-distill-32B-tags</td>
+                <td>73.94</td><td>70.00</td><td>95.88</td><td>58.75</td><td>-</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B (random &sigma;)</b></td>
+                <td>73.03</td><td>67.58</td><td>95.67</td><td>61.87</td><td>-</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B</b></td>
+                <td class="best">75.45</td><td class="best">73.94</td><td class="best">96.47</td><td class="best">63.05</td><td>-</td>
+              </tr>
+
+              <tr><td colspan="6" style="background:#f9f9f9; font-style:italic; font-size:0.85rem;">Cons@32: Majority voting with large number of parallel generations</td></tr>
+              <tr>
+                <td>SFT-mixed-distill-32B-tags</td>
+                <td>76.67</td><td>76.67</td><td>96.20</td><td>58.59</td><td>-</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B (random &sigma;)</b></td>
+                <td>80.00</td><td>80.00</td><td>95.60</td><td class="best">62.63</td><td>-</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B</b></td>
+                <td class="best">83.33</td><td class="best">86.67</td><td class="best">96.80</td><td>61.62</td><td>-</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B-GFPO</b></td>
+                <td>83.33</td><td>83.33</td><td>96.80</td><td>62.12</td><td>-</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+
+          <!-- Code results table -->
+          <p style="margin-top:1.5rem; margin-bottom:0.5rem;"><b>Code fine-tuned models.</b> Math tasks are out-of-distribution.</p>
+
+          <div style="overflow-x:auto;">
+          <table class="table is-bordered is-striped is-hoverable results-table" style="margin: 0.5rem auto; font-size: 0.9rem;">
+            <thead>
+              <tr>
+                <th>Pass@1 comparison</th>
+                <th>LCB(v5)</th>
+                <th>AIME 2024*</th>
+                <th>AIME 2025*</th>
+                <th>MATH-500*</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>SFT-mixed-code</td>
+                <td>47.13</td><td>34.69</td><td>24.17</td><td>89.39</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B-code (random &sigma;)</b></td>
+                <td>45.36</td><td>39.06</td><td>31.56</td><td>89.46</td>
+              </tr>
+              <tr>
+                <td><b>SSFT-32B-code</b></td>
+                <td class="best">52.07</td><td>43.23</td><td>32.82</td><td>89.96</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- SECTION 8: Evaluation on Reasoning Diversity after SSFT -->
+<!-- ============================================================ -->
+<section class="section is-small">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-full">
+        <div class="content">
+          <h2 class="title is-3">Evaluation on Reasoning Diversity after SSFT</h2>
+
+          <div class="level-set has-text-justified">
+            <p>
+              SSFT solves mode collapse of SFT with diverse traces. Global forking solves the diversity &amp; accuracy trade-off of temperature scaling by a new steerability mechanism.
+            </p>
+          </div>
+
+          <div class="side-by-side" style="margin-top:1rem;">
+            <div class="fig-half">
+              <img src="static/images/gforking_6bars.png" alt="Global forking tokens elicit distinct reasoning modes"/>
+              <div class="caption">(a) Global forking tokens from SSFT elicit distinct reasoning modes.</div>
+            </div>
+            <div class="fig-half">
+              <img src="static/images/passk_gforking.png" alt="Pass@k improvement with global forking"/>
+              <div class="caption">(b) New mechanism of expanding pass@k reasoning boundaries without sacrificing pass@1 accuracy (AIME25).</div>
+            </div>
+          </div>
+
+          <div class="highlight-box green" style="margin-top:1.5rem;">
+            <p style="margin:0;">
+              <b>Qualitative Evaluation.</b> AIME25 (Q11): Find the sum of intersection y-values of the sawtooth function and parabola. Each &lt;think&gt; tag triggers a qualitatively different strategy.
+            </p>
+          </div>
+
+          <center>
+            <img src="static/images/reasoning_details.png" alt="AIME25 Q11: Six distinct reasoning strategies from global forking tokens" style="width:100%; max-width:850px; margin: 1rem 0;"/>
+          </center>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!--BibTex citation -->
+<section class="section hero is-light" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{jia2025training,
+  title={Training Large Language Models To Reason In Parallel With Global Forking Tokens},
+  author={Jia, Sheng and Wang, Xiao and Kasiviswanathan, Shiva Prasad},
+  journal={arXiv preprint arXiv:2510.05132},
+  year={2025}
+}</code></pre>
+  </div>
+</section>
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>.
+            Licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+</body>
+</html>

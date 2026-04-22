@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog - Amazon Science</title>
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/amazon-fonts@1.0.1/fonts/stylesheet.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Amazon Ember", Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #232f3e;
+      background: #fff;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .Header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      height: 64px;
+      border-bottom: 1px solid #e8e8e8;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 100;
+    }
+    .Header-logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: #232f3e;
+      text-decoration: none;
+    }
+    .Header-logo span { font-weight: 400; }
+    .Header-nav {
+      display: flex;
+      gap: 32px;
+      font-size: 14px;
+    }
+    .Header-nav a {
+      color: #232f3e;
+      text-decoration: none;
+    }
+    .Header-nav a:hover { color: #007cb6; }
+
+    /* ── Hero Banner ── */
+    .HeroBanner {
+      background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 50%, #232f3e 100%);
+      color: #fff;
+      padding: 80px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .HeroBanner::after {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -100px;
+      width: 500px;
+      height: 500px;
+      opacity: 0.08;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='white' fill='none' stroke-width='2'%3E%3Cpolygon points='200,20 380,120 380,300 200,380 20,300 20,120'/%3E%3Cpolygon points='200,60 340,140 340,280 200,340 60,280 60,140'/%3E%3Cpolygon points='200,100 300,160 300,260 200,300 100,260 100,160'/%3E%3Cline x1='200' y1='20' x2='200' y2='100'/%3E%3Cline x1='380' y1='120' x2='300' y2='160'/%3E%3Cline x1='380' y1='300' x2='300' y2='260'/%3E%3Cline x1='200' y1='380' x2='200' y2='300'/%3E%3Cline x1='20' y1='300' x2='100' y2='260'/%3E%3Cline x1='20' y1='120' x2='100' y2='160'/%3E%3C/g%3E%3C/svg%3E") no-repeat center;
+      background-size: contain;
+    }
+    .HeroBanner h1 {
+      font-size: 42px;
+      font-weight: 400;
+      line-height: 1.2;
+      max-width: 700px;
+    }
+    .HeroBanner p {
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 700px;
+      margin-top: 20px;
+      color: #c0c8d0;
+    }
+
+    /* ── Main layout ── */
+    .PageLayout {
+      display: flex;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 40px 80px;
+      gap: 60px;
+    }
+
+    /* ── Sidebar ── */
+    .Sidebar {
+      width: 240px;
+      flex-shrink: 0;
+    }
+    .Sidebar-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #232f3e;
+      margin-bottom: 8px;
+    }
+    .Sidebar-subtitle {
+      font-size: 13px;
+      color: #6c7778;
+      margin-bottom: 12px;
+    }
+    .Sidebar-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #232f3e;
+      background: #fff;
+      border: 1px solid #007cb6;
+      border-radius: 3px;
+      padding: 4px 10px;
+      margin-bottom: 24px;
+    }
+    .Sidebar-tag .x {
+      color: #007cb6;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .Sidebar-search {
+      width: 100%;
+      padding: 8px 12px 8px 32px;
+      border: 1px solid #d5d9d9;
+      border-radius: 3px;
+      font-size: 13px;
+      font-family: inherit;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c7778' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 8px center;
+      margin-bottom: 24px;
+    }
+    .Sidebar-search::placeholder { color: #6c7778; }
+    .Sidebar-divider {
+      border: none;
+      border-top: 1px solid #e8e8e8;
+      margin: 0 0 24px;
+    }
+    .Sidebar-sectionTitle {
+      font-size: 15px;
+      font-weight: 700;
+      color: #232f3e;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .Sidebar-sectionTitle::after {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 3px;
+      background: #007cb6;
+    }
+    .Sidebar-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #232f3e;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .Sidebar-checkbox input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #c45500;
+    }
+
+    /* ── Results ── */
+    .Results {
+      flex: 1;
+    }
+    .Results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .Results-count {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .Results-sort {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .Results-sort select {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 6px 28px 6px 12px;
+      border: 1px solid #d5d9d9;
+      border-radius: 3px;
+      appearance: none;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23232f3e' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 8px center;
+      cursor: pointer;
+    }
+
+    /* ── Card ── */
+    .Card {
+      border-top: 1px solid #e8e8e8;
+      padding: 24px 0;
+    }
+    .Card-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #232f3e;
+      margin-bottom: 4px;
+    }
+    .Card-title a {
+      color: #232f3e;
+      text-decoration: none;
+    }
+    .Card-title a:hover { color: #007cb6; }
+    .Card-meta {
+      font-size: 13px;
+      color: #6c7778;
+      margin-bottom: 12px;
+    }
+    .Card-body {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+    }
+    .Card-thumbnail {
+      width: 220px;
+      flex-shrink: 0;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #f7f7f7;
+    }
+    .Card-thumbnail img {
+      width: 100%;
+      display: block;
+    }
+    .Card-text {
+      flex: 1;
+    }
+    .Card-description {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #232f3e;
+      margin-bottom: 12px;
+    }
+    .Card-tag {
+      display: inline-block;
+      font-size: 13px;
+      color: #232f3e;
+      border: 1px solid #d5d9d9;
+      border-radius: 3px;
+      padding: 3px 10px;
+    }
+
+    /* ── Footer ── */
+    .Footer {
+      background: #232f3e;
+      color: #fff;
+      padding: 40px;
+      font-size: 13px;
+    }
+    .Footer a { color: #fff; text-decoration: none; }
+    .Footer-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .PageLayout { flex-direction: column; padding: 24px 20px; }
+      .Sidebar { width: 100%; }
+      .Card-body { flex-direction: column; }
+      .Card-thumbnail { width: 100%; }
+      .HeroBanner h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="Header">
+  <a class="Header-logo" href="#">amazon <span>science</span></a>
+  <nav class="Header-nav">
+    <a href="#">Research</a>
+    <a href="#">News &amp; blog</a>
+    <a href="index.html">Project Page</a>
+  </nav>
+</div>
+
+<!-- Hero Banner -->
+<div class="HeroBanner">
+  <h1>Amazon Science Blog</h1>
+  <p>Technical deep-dives and perspectives from our scientists who are pushing boundaries across multiple scientific disciplines while solving real-world challenges.</p>
+</div>
+
+<!-- Main -->
+<div class="PageLayout">
+
+  <!-- Sidebar -->
+  <aside class="Sidebar">
+    <div class="Sidebar-title">Filters</div>
+    <div class="Sidebar-subtitle">Applied filters</div>
+    <div class="Sidebar-tag">Machine learning <span class="x">&times;</span></div>
+
+    <input type="text" class="Sidebar-search" placeholder="Keyword search">
+
+    <hr class="Sidebar-divider">
+
+    <div class="Sidebar-sectionTitle">Research area</div>
+    <label class="Sidebar-checkbox"><input type="checkbox"> Conversational AI</label>
+    <label class="Sidebar-checkbox"><input type="checkbox" checked> Machine learning</label>
+    <label class="Sidebar-checkbox"><input type="checkbox"> Computer vision</label>
+    <label class="Sidebar-checkbox"><input type="checkbox"> Natural language processing</label>
+    <label class="Sidebar-checkbox"><input type="checkbox"> Optimization</label>
+  </aside>
+
+  <!-- Results -->
+  <div class="Results">
+    <div class="Results-header">
+      <div class="Results-count">1 result found</div>
+      <div class="Results-sort">
+        Sort
+        <select>
+          <option>Relevance</option>
+          <option>Date</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Card: SSFT paper -->
+    <div class="Card">
+      <div class="Card-title">
+        <a href="blog.html">Training large language models to reason in parallel with global forking tokens</a>
+      </div>
+      <div class="Card-meta">Sheng Jia, Xiao Wang, Shiva Prasad Kasiviswanathan &nbsp;|&nbsp; ICLR 2026</div>
+      <div class="Card-body">
+        <div class="Card-thumbnail">
+          <img src="static/images/setpredictfinal.png" alt="SSFT set prediction"/>
+        </div>
+        <div class="Card-text">
+          <div class="Card-description">
+            Naive SFT with diverse reasoning traces leads to mode collapse. We propose a principled bipartite matching set loss (SSFT) that produces emergent global forking tokens &mdash; single special tokens that steer distinct reasoning modes, improving both diversity (pass@k) and accuracy (pass@1).
+          </div>
+          <span class="Card-tag">Machine learning</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="Footer">
+  <div class="Footer-content">
+    <span>&copy; 2025, Sheng Jia &middot; University of Toronto &amp; Amazon</span>
+    <span><a href="https://arxiv.org/abs/2510.05132">arXiv:2510.05132</a></span>
+  </div>
+</div>
+
+</body>
+</html>
